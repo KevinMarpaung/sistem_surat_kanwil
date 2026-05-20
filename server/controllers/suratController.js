@@ -3,11 +3,13 @@ import {
   createSuratRequest,
   getAllSuratRequests,
   getSuratRequestById,
+  getSuratRequestByTicket,
   updateSuratStatus,
   deleteSuratRequest,
   updateSuratData,
 } from "../models/suratRequest.js";
 import { generateLetterPDF, deleteLetterPDF } from "../utils/pdfGenerator.js";
+import { generateTicketNumber } from "../utils/ticketGenerator.js";
 
 export const submitSuratRequest = async (req, res) => {
   try {
@@ -46,6 +48,8 @@ export const submitSuratRequest = async (req, res) => {
       });
     }
 
+    const nomorTiket = generateTicketNumber();
+
     const result = await createSuratRequest({
       nama,
       nip,
@@ -53,6 +57,7 @@ export const submitSuratRequest = async (req, res) => {
       pangkat,
       unit_kerja,
       fileSurat: pdfData.filepath,
+      nomor_tiket: nomorTiket,
     });
 
     res.status(201).json({
@@ -61,10 +66,114 @@ export const submitSuratRequest = async (req, res) => {
       data: {
         id: result.id,
         status: result.status,
+        nomor_tiket: nomorTiket,
       },
     });
   } catch (error) {
     console.error("Submit Surat Error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Terjadi kesalahan server",
+    });
+  }
+};
+
+export const checkSuratStatus = async (req, res) => {
+  try {
+    const { nomor_tiket } = req.params;
+
+    // Validation
+    if (!nomor_tiket) {
+      return res.status(400).json({
+        success: false,
+        message: "Nomor tiket harus disediakan",
+      });
+    }
+
+    // Get surat by ticket number
+    const surat = await getSuratRequestByTicket(nomor_tiket);
+    if (!surat) {
+      return res.status(404).json({
+        success: false,
+        message: "Surat dengan nomor tiket ini tidak ditemukan",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        nama: surat.nama,
+        nip: surat.nip,
+        jabatan: surat.jabatan,
+        nomor_tiket: surat.nomor_tiket,
+        status: surat.status,
+        tanggal_pengajuan: surat.created_at,
+      },
+    });
+  } catch (error) {
+    console.error("Check Status Error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Terjadi kesalahan server",
+    });
+  }
+};
+
+export const downloadSuratByTicket = async (req, res) => {
+  try {
+    const { nomor_tiket } = req.params;
+
+    // Validation
+    if (!nomor_tiket) {
+      return res.status(400).json({
+        success: false,
+        message: "Nomor tiket harus disediakan",
+      });
+    }
+
+    // Get surat by ticket number
+    const surat = await getSuratRequestByTicket(nomor_tiket);
+    if (!surat) {
+      return res.status(404).json({
+        success: false,
+        message: "Surat tidak ditemukan",
+      });
+    }
+
+    // Check if approved
+    if (surat.status !== "Disetujui") {
+      return res.status(403).json({
+        success: false,
+        message: "Surat belum disetujui, tidak bisa diunduh",
+      });
+    }
+
+    // Check if file exists
+    if (!surat.file_surat) {
+      return res.status(404).json({
+        success: false,
+        message: "File surat tidak ditemukan",
+      });
+    }
+
+    // Get file path
+    const fs = await import("fs").then((module) => module.default);
+    const path = await import("path").then((module) => module.default);
+    const uploadDir = path.join(process.cwd(), "uploads");
+    const filePath = path.join(uploadDir, surat.file_surat);
+
+    // Check if file exists physically
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({
+        success: false,
+        message: "File surat tidak ditemukan di server",
+      });
+    }
+
+    // Send file
+    res.download(filePath, `Surat-${surat.nomor_tiket}.pdf`);
+  } catch (error) {
+    console.error("Download Surat Error:", error);
     res.status(500).json({
       success: false,
       message: "Terjadi kesalahan server",
@@ -123,7 +232,6 @@ export const approveSurat = async (req, res) => {
     // Import generateLetterPDF di bagian atas file ini
     const pdfData = await generateLetterPDF(letterData);
 
-    
     const updateData = {
       status: "Disetujui",
       nomor_surat: nomor_surat,

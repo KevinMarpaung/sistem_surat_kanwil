@@ -372,6 +372,9 @@ export default function AdminDashboard() {
                     <thead>
                       <tr className="bg-[#0B192C] text-amber-400 uppercase text-[10px] font-black tracking-[0.2em]">
                         <th className="px-8 py-6">No</th>
+                        <th className="px-6 py-3 text-left text-sm font-medium text-gray-700">
+                          Nomor Tiket
+                        </th>
                         <th className="px-8 py-6">Informasi Pegawai</th>
                         <th className="px-8 py-6">Pangkat/Gol</th>
                         <th className="px-8 py-6">Jabatan / Satker</th>
@@ -402,6 +405,9 @@ export default function AdminDashboard() {
                             >
                               <td className="px-8 py-6 text-sm font-black text-slate-300">
                                 {index + 1}
+                              </td>
+                              <td className="px-8 py-6 text-sm font-mono text-gray-700">
+                                {surat.nomor_tiket}
                               </td>
                               <td className="px-8 py-6">
                                 <div className="font-black text-[#0B192C] text-sm uppercase">

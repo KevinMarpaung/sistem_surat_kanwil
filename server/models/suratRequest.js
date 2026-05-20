@@ -16,15 +16,23 @@ export const checkNIPExists = async (nip) => {
 export const createSuratRequest = async (data) => {
   const connection = await pool.getConnection();
   try {
-    const { nama, nip, jabatan, pangkat, unit_kerja, fileSurat } = data;
+    const { nama, nip, jabatan, pangkat, unit_kerja, fileSurat, nomor_tiket } =
+      data;
 
-    // 1. Simpan data ke tabel pengajuan surat
     const [result] = await connection.query(
-      "INSERT INTO surat_requests (nama, nip, jabatan, pangkat, unit_kerja, file_surat, status) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      [nama, nip, jabatan, pangkat, unit_kerja, fileSurat, "Pending"],
+      "INSERT INTO surat_requests (nama, nip, jabatan, pangkat, unit_kerja, file_surat, status,nomor_tiket) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      [
+        nama,
+        nip,
+        jabatan,
+        pangkat,
+        unit_kerja,
+        fileSurat,
+        "Pending",
+        nomor_tiket,
+      ],
     );
 
-    // 2. CEK & SIMPAN OTOMATIS KE TABEL PEGAWAI
     const [cekPegawai] = await connection.query(
       "SELECT id FROM pegawai WHERE nip = ?",
       [nip],
@@ -46,8 +54,22 @@ export const createSuratRequest = async (data) => {
       pangkat,
       unit_kerja,
       file_surat: fileSurat,
+      nomor_tiket,
       status: "Pending",
     };
+  } finally {
+    connection.release();
+  }
+};
+
+export const getSuratRequestByTicket = async (nomorTiket) => {
+  const connection = await pool.getConnection();
+  try {
+    const [rows] = await connection.query(
+      "SELECT id, nama, nip, jabatan, nomor_tiket, status, file_surat, created_at FROM surat_requests WHERE nomor_tiket = ?",
+      [nomorTiket],
+    );
+    return rows[0] || null;
   } finally {
     connection.release();
   }

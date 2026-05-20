@@ -35,4 +35,5 @@ INSERT INTO admins (username, password) VALUES (
 
 
 CREATE INDEX idx_nip ON surat_requests(nip);
+CREATE INDEX idx_tiket ON surat_requests(nomor_tiket);
 CREATE INDEX idx_status ON surat_requests(status);

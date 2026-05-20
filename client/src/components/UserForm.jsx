@@ -12,6 +12,7 @@ export default function UserForm() {
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
+  const [ticketNumber, setTicketNumber] = useState("");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -57,6 +58,8 @@ export default function UserForm() {
         formData.pangkat,
         formData.unit_kerja,
       );
+      const nomorTiket = response.data.data.nomor_tiket;
+      setTicketNumber(nomorTiket);
 
       setMessage({
         type: "success",
@@ -92,6 +95,20 @@ export default function UserForm() {
       <h2 className="text-2xl font-bold text-gray-800 mb-6 text-center">
         Masukkan Data Pengawai
       </h2>
+
+      {ticketNumber && (
+        <div className="mb-6 p-4 rounded-lg bg-blue-100 border border-blue-300">
+          <p className="text-blue-800 font-semibold text-sm mb-2">
+            Nomor Tiket Anda:
+          </p>
+          <p className="text-blue-900 font-mono font-bold text-lg">
+            {ticketNumber}
+          </p>
+          <p className="text-blue-700 text-xs mt-2">
+            Simpan nomor tiket ini untuk cek status surat Anda
+          </p>
+        </div>
+      )}
 
       {message.text && (
         <div

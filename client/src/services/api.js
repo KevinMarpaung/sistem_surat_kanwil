@@ -30,6 +30,11 @@ export const suratService = {
   submitRequest: (nama, nip, jabatan, pangkat, unit_kerja) =>
     api.post("/surat/submit", { nama, nip, jabatan, pangkat, unit_kerja }),
 
+  checkStatus: (nomorTiket) => api.get(`/surat/status/${nomorTiket}`),
+
+  downloadSuratByTicket: (nomorTiket) =>
+    api.get(`/surat/download/${nomorTiket}`, { responseType: "blob" }),
+
   getSuratList: () => api.get("/surat/list"),
 
   approveSurat: (id, data) => api.patch(`/surat/${id}/approve`, data),

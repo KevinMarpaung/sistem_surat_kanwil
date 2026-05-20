@@ -4,12 +4,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import UserForm from "../components/UserForm";
 
 export default function Home() {
-  // State untuk Toast Notification (Jika ingin dipicu dari Home)
   const [showToast, setShowToast] = useState(false);
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] font-sans selection:bg-amber-100 selection:text-amber-900 overflow-hidden">
-      {/* --- TOAST NOTIFICATION --- */}
       <AnimatePresence>
         {showToast && (
           <motion.div
@@ -26,7 +24,7 @@ export default function Home() {
                 Info Sistem
               </span>
               <span className="font-bold text-sm text-white">
-                Selamat Datang di Portal KEPRI
+                Selamat Datang di
               </span>
             </div>
             <button
@@ -39,7 +37,6 @@ export default function Home() {
         )}
       </AnimatePresence>
 
-      {/* HEADER */}
       <motion.header
         initial={{ y: -100 }}
         animate={{ y: 0 }}
@@ -52,6 +49,12 @@ export default function Home() {
               <span className="text-amber-400 ">Kepulauan Riau</span>
             </h1>
           </div>
+          <Link
+            to="/cek-status"
+            className="inline-block bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition"
+          >
+            Cek Status Surat
+          </Link>
 
           <Link
             to="/login"
@@ -77,6 +80,7 @@ export default function Home() {
             <div>
               <h2 className="text-3xl font-black text-[#0B192C] mb-6 leading-tight uppercase">
                 Suket HUKDIS <br />
+                <span>Layanan Digitalisasi Penerbitan</span>
                 <span className="text-lg  text-transparent bg-clip-text text-black">
                   Layanan Digitalisasi Penerbitan
                 </span>
