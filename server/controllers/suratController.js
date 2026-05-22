@@ -1,5 +1,4 @@
 import {
-  checkNIPExists,
   createSuratRequest,
   getAllSuratRequests,
   getSuratRequestById,
@@ -10,26 +9,32 @@ import {
 } from "../models/suratRequest.js";
 import { generateLetterPDF, deleteLetterPDF } from "../utils/pdfGenerator.js";
 import { generateTicketNumber } from "../utils/ticketGenerator.js";
+import { checkStatusHukdisByNip } from "../models/userModel.js";
 
 export const submitSuratRequest = async (req, res) => {
   try {
-    const { nama, nip, jabatan, pangkat, unit_kerja } = req.body;
+    const { nama, nip, jabatan, pangkat, unit_kerja, keperluan } = req.body;
 
     // Validation
-    if (!nama || !nip || !jabatan || !pangkat || !unit_kerja) {
+    if (!nama || !nip || !jabatan || !pangkat || !unit_kerja || !keperluan) {
       return res.status(400).json({
         success: false,
         message: "Nama, NIP,  Jabatan ,pangkat dan unit_kerja harus diisi",
       });
     }
 
-    const nipExists = await checkNIPExists(nip);
-    if (nipExists) {
-      return res.status(409).json({
+    const statusHukdis = await checkStatusHukdisByNip(nip);
+
+    // Jika statusnya 1 (Sedang Hukdis), langsung tolak dan batalkan proses!
+    if (statusHukdis === 1) {
+      return res.status(403).json({
         success: false,
-        message: "NIP sudah terdaftar, tidak bisa membuat surat",
+        message:
+          "TIDAK DAPAT MENGAJUKAN PERMOHONAN SURAT, KARENA MASIH MENJALANI HUKUMAN DISIPLIN",
       });
     }
+
+    // --- (Pengecekan NIP ganda sudah dihapus dari sini) ---
 
     let pdfData;
     try {
@@ -58,6 +63,7 @@ export const submitSuratRequest = async (req, res) => {
       unit_kerja,
       fileSurat: pdfData.filepath,
       nomor_tiket: nomorTiket,
+      keperluan,
     });
 
     res.status(201).json({
@@ -123,24 +129,23 @@ export const downloadSuratByTicket = async (req, res) => {
   try {
     const { nomor_tiket } = req.params;
 
-    // Validation
+    // 1. Validasi parameter
     if (!nomor_tiket) {
-      return res.status(400).json({
-        success: false,
-        message: "Nomor tiket harus disediakan",
-      });
+      return res
+        .status(400)
+        .json({ success: false, message: "Nomor tiket wajib diisi" });
     }
 
-    // Get surat by ticket number
+    // 2. Ambil data surat dari database
     const surat = await getSuratRequestByTicket(nomor_tiket);
     if (!surat) {
       return res.status(404).json({
         success: false,
-        message: "Surat tidak ditemukan",
+        message: "Data surat tidak ditemukan di database",
       });
     }
 
-    // Check if approved
+    // 3. Pastikan status sudah disetujui (Case sensitive sesuai DB)
     if (surat.status !== "Disetujui") {
       return res.status(403).json({
         success: false,
@@ -148,36 +153,36 @@ export const downloadSuratByTicket = async (req, res) => {
       });
     }
 
-    // Check if file exists
-    if (!surat.file_surat) {
-      return res.status(404).json({
-        success: false,
-        message: "File surat tidak ditemukan",
-      });
-    }
-
-    // Get file path
+    // 4. Import module secara dinamis atau pastikan sudah ada di atas
     const fs = await import("fs").then((module) => module.default);
     const path = await import("path").then((module) => module.default);
-    const uploadDir = path.join(process.cwd(), "uploads");
-    const filePath = path.join(uploadDir, surat.file_surat);
 
-    // Check if file exists physically
+    /**
+     * PERBAIKAN UTAMA:
+     * Gunakan path.basename untuk mengambil nama filenya saja (contoh: 'surat-123.pdf')
+     * Ini mencegah error jika di DB tersimpan 'uploads/surat-123.pdf'
+     */
+    const fileName = path.basename(surat.file_surat);
+    const filePath = path.join(process.cwd(), "uploads", fileName);
+
+    // DEBUG: Cek di terminal server path mana yang dicari oleh sistem
+    console.log("Mencari file fisik di path:", filePath);
+
+    // 5. Cek keberadaan file fisik di folder 'uploads'
     if (!fs.existsSync(filePath)) {
       return res.status(404).json({
         success: false,
-        message: "File surat tidak ditemukan di server",
+        message: "File fisik PDF tidak ditemukan di folder server",
       });
     }
 
-    // Send file
+    // 6. Kirim file ke browser untuk didownload
     res.download(filePath, `Surat-${surat.nomor_tiket}.pdf`);
   } catch (error) {
     console.error("Download Surat Error:", error);
-    res.status(500).json({
-      success: false,
-      message: "Terjadi kesalahan server",
-    });
+    res
+      .status(500)
+      .json({ success: false, message: "Terjadi kesalahan server" });
   }
 };
 

@@ -16,17 +16,26 @@ export const checkNIPExists = async (nip) => {
 export const createSuratRequest = async (data) => {
   const connection = await pool.getConnection();
   try {
-    const { nama, nip, jabatan, pangkat, unit_kerja, fileSurat, nomor_tiket } =
-      data;
+    const {
+      nama,
+      nip,
+      jabatan,
+      pangkat,
+      unit_kerja,
+      keperluan,
+      fileSurat,
+      nomor_tiket,
+    } = data;
 
     const [result] = await connection.query(
-      "INSERT INTO surat_requests (nama, nip, jabatan, pangkat, unit_kerja, file_surat, status,nomor_tiket) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO surat_requests (nama, nip, jabatan, pangkat, unit_kerja, keperluan, file_surat, status,nomor_tiket) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         nama,
         nip,
         jabatan,
         pangkat,
         unit_kerja,
+        keperluan,
         fileSurat,
         "Pending",
         nomor_tiket,
@@ -53,6 +62,7 @@ export const createSuratRequest = async (data) => {
       jabatan,
       pangkat,
       unit_kerja,
+      keperluan,
       file_surat: fileSurat,
       nomor_tiket,
       status: "Pending",
@@ -66,7 +76,7 @@ export const getSuratRequestByTicket = async (nomorTiket) => {
   const connection = await pool.getConnection();
   try {
     const [rows] = await connection.query(
-      "SELECT id, nama, nip, jabatan, nomor_tiket, status, file_surat, created_at FROM surat_requests WHERE nomor_tiket = ?",
+      "SELECT id, nama, nip, jabatan, keperluan, nomor_tiket, status, file_surat, created_at FROM surat_requests WHERE nomor_tiket = ?",
       [nomorTiket],
     );
     return rows[0] || null;
@@ -79,7 +89,7 @@ export const getAllSuratRequests = async () => {
   const connection = await pool.getConnection();
   try {
     const [rows] = await connection.query(
-      "SELECT id, nama, nip, jabatan, pangkat, unit_kerja, status, file_surat, created_at FROM surat_requests ORDER BY created_at DESC",
+      "SELECT id, nama, nip, jabatan, pangkat, unit_kerja,keperluan, status, file_surat, nomor_tiket created_at FROM surat_requests ORDER BY created_at DESC",
     );
     return rows;
   } finally {

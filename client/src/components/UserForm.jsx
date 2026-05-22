@@ -8,6 +8,7 @@ export default function UserForm() {
     jabatan: "",
     pangkat: "",
     unit_kerja: "",
+    keperluan: "", // 1. Tambahan state untuk keperluan surat
   });
 
   const [loading, setLoading] = useState(false);
@@ -51,12 +52,14 @@ export default function UserForm() {
     }
 
     try {
+      // 2. Tambahkan formData.keperluan ke dalam request API
       const response = await suratService.submitRequest(
         formData.nama,
         formData.nip,
         formData.jabatan,
         formData.pangkat,
         formData.unit_kerja,
+        formData.keperluan,
       );
       const nomorTiket = response.data.data.nomor_tiket;
       setTicketNumber(nomorTiket);
@@ -66,12 +69,14 @@ export default function UserForm() {
         text: response.data.message || "Permintaan berhasil dikirim!",
       });
 
+      // 3. Reset form data termasuk keperluan
       setFormData({
         nama: "",
         nip: "",
         jabatan: "",
         pangkat: "",
         unit_kerja: "",
+        keperluan: "",
       });
 
       setTimeout(() => {
@@ -141,7 +146,7 @@ export default function UserForm() {
           />
         </div>
 
-        {/* NIP INPUT - SUDAH DIPERBARUI */}
+        {/* NIP INPUT */}
         <div>
           <label
             htmlFor="nip"
@@ -153,8 +158,8 @@ export default function UserForm() {
             </span>
           </label>
           <input
-            type="text" // Tetap text agar panah browser untuk number tidak muncul
-            inputMode="numeric" // Memunculkan keyboard angka otomatis di HP
+            type="text"
+            inputMode="numeric"
             id="nip"
             name="nip"
             value={formData.nip}
@@ -224,6 +229,26 @@ export default function UserForm() {
             required
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
             placeholder="Contoh: Bagian Umum dan Kepegawaian"
+          />
+        </div>
+
+        {/* 4. Keperluan Surat - TAMBAHAN BARU */}
+        <div>
+          <label
+            htmlFor="keperluan"
+            className="block text-sm font-medium text-gray-700 mb-1"
+          >
+            Keperluan Surat
+          </label>
+          <input
+            type="text"
+            id="keperluan"
+            name="keperluan"
+            value={formData.keperluan}
+            onChange={handleChange}
+            required
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+            placeholder="Contoh: Persyaratan Naik Jabatan"
           />
         </div>
 

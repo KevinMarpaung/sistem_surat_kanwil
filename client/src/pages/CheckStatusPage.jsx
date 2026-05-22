@@ -1,31 +1,29 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import CheckStatus from "../components/CheckStatus";
+import { motion } from "framer-motion";
 
 export default function CheckStatusPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-white shadow">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <h1 className="text-3xl font-bold text-gray-900">
-            Kantor Wilayah Direktorat Jendral Imigrasi Kepri
-          </h1>
-          <p className="text-gray-600 mt-2">Cek Status Surat Kerja</p>
-        </div>
-      </header>
-
-      {/* Navigation */}
-      <nav className="bg-white border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex gap-4">
+      <motion.header
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-[#0B192C] backdrop-blur-md sticky top-0 z-50 border-b border-white/5"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <Link
             to="/"
-            className="inline-block bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-4 rounded-lg transition"
+            className="inline-flex items-center text-white hover:text-[#FFD700] font-bold text-xs uppercase tracking-widest transition-all group"
           >
-            Kembali ke Home
+            <span className=" text-white mr-2 transform group-hover:-translate-x-1 transition-transform">
+              ←
+            </span>
+            Kembali ke Beranda
           </Link>
         </div>
-      </nav>
+      </motion.header>
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">

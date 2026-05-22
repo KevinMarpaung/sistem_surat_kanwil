@@ -27,8 +27,15 @@ export const authService = {
 };
 
 export const suratService = {
-  submitRequest: (nama, nip, jabatan, pangkat, unit_kerja) =>
-    api.post("/surat/submit", { nama, nip, jabatan, pangkat, unit_kerja }),
+  submitRequest: (nama, nip, jabatan, pangkat, unit_kerja, keperluan) =>
+    api.post("/surat/submit", {
+      nama,
+      nip,
+      jabatan,
+      pangkat,
+      unit_kerja,
+      keperluan,
+    }),
 
   checkStatus: (nomorTiket) => api.get(`/surat/status/${nomorTiket}`),
 
@@ -50,6 +57,8 @@ export const suratService = {
 export const userService = {
   getUsers: () => api.get("/users"), // Asumsi endpoint backend kamu adalah /api/users
   deleteUser: (id) => api.delete(`/users/${id}`),
+  updateHukdisStatus: (id, data) => api.patch(`/users/${id}/hukdis`, data),
+  createUser: (data) => api.post("/users", data),
 };
 
 export default api;

@@ -1,22 +1,30 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { suratService, authService, userService } from "../services/api"; // <-- Tambahkan userService di sini
+import { suratService, authService, userService } from "../services/api";
 
 export default function AdminDashboard() {
   const [activeMenu, setActiveMenu] = useState("surat");
   const [suratList, setSuratList] = useState([]);
-  const [userList, setUserList] = useState([]); // <-- State untuk data pegawai
+  const [userList, setUserList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
   const [message, setMessage] = useState({ type: "", text: "" });
+  const [showAddUserModal, setShowAddUserModal] = useState(false);
+  const [newUserData, setNewUserData] = useState({
+    nama: "",
+    nip: "",
+    pangkat: "",
+    jabatan: "",
+    unit_kerja: "",
+    is_hukuman_disiplin: 1, // Default langsung masuk status Hukdis
+  });
 
-  // Modal States
   const [deleteModal, setDeleteModal] = useState({ show: false, id: null });
   const [deleteUserModal, setDeleteUserModal] = useState({
     show: false,
     id: null,
-  }); // <-- Modal hapus pegawai
+  });
   const [approveModal, setApproveModal] = useState({
     show: false,
     id: null,
@@ -26,7 +34,6 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const admin = JSON.parse(localStorage.getItem("admin") || "{}");
 
-  // Fetch data berdasarkan menu yang sedang aktif
   useEffect(() => {
     if (activeMenu === "surat") {
       fetchSuratList();
@@ -64,7 +71,6 @@ export default function AdminDashboard() {
     setTimeout(() => setMessage({ type: "", text: "" }), 3000);
   };
 
-  // --- LOGIKA SURAT ---
   const handleApprove = (id) =>
     setApproveModal({ show: true, id: id, nomorSurat: "" });
 
@@ -72,7 +78,6 @@ export default function AdminDashboard() {
     e.preventDefault();
     if (!approveModal.nomorSurat)
       return showAlert("error", "Nomor surat wajib diisi!");
-
     try {
       const { id, nomorSurat } = approveModal;
       setApproveModal({ show: false, id: null, nomorSurat: "" });
@@ -100,6 +105,27 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleToggleHukdis = async (userId, currentStatus) => {
+    try {
+      const newStatus = currentStatus ? 0 : 1; // Jika sedang hukdis (1) ubah ke bersih (0), dan sebaliknya
+
+      // Pastikan di services/api.js Anda sudah memiliki fungsi updateHukdisStatus
+      await userService.updateHukdisStatus(userId, { status: newStatus });
+
+      showAlert(
+        "success",
+        newStatus
+          ? "Pegawai telah diblokir (Hukdis)!"
+          : "Status hukdis telah dicabut!",
+      );
+
+      // Refresh data tabel pegawai
+      fetchUserList();
+    } catch (error) {
+      showAlert("error", "Gagal memperbarui status pegawai");
+    }
+  };
+
   const confirmDelete = async () => {
     const id = deleteModal.id;
     try {
@@ -115,7 +141,6 @@ export default function AdminDashboard() {
     }
   };
 
-  // --- FUNGSI BARU: Delete Pegawai ---
   const confirmDeleteUser = async () => {
     const id = deleteUserModal.id;
     try {
@@ -123,7 +148,7 @@ export default function AdminDashboard() {
       setActionLoading(id);
       await userService.deleteUser(id);
       showAlert("success", "Data pegawai dihapus 🗑️");
-      await fetchUserList(); // Refresh tabel setelah hapus
+      await fetchUserList();
     } catch (error) {
       showAlert("error", "Gagal menghapus pegawai");
     } finally {
@@ -145,9 +170,37 @@ export default function AdminDashboard() {
     return "bg-slate-100 text-slate-700 border-slate-200";
   };
 
+  const handleAddUser = async (e) => {
+    e.preventDefault();
+    try {
+      setLoading(true);
+      // Asumsi Anda memiliki endpoint POST /api/users di userService
+      await userService.createUser(newUserData);
+
+      showAlert("success", "Pegawai Hukdis berhasil ditambahkan! ⚖️");
+      setShowAddUserModal(false);
+      setNewUserData({
+        nama: "",
+        nip: "",
+        pangkat: "",
+        jabatan: "",
+        unit_kerja: "",
+        is_hukuman_disiplin: 1,
+      });
+      fetchUserList();
+    } catch (error) {
+      showAlert(
+        "error",
+        error.response?.data?.message || "Gagal menambah data",
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="flex h-screen bg-[#F8F9FA] font-sans overflow-hidden text-slate-900">
-      {/* MODAL APPROVE SURAT */}
+      {/* --- MODALS (Approve, Delete Surat, Delete User) --- */}
       <AnimatePresence>
         {approveModal.show && (
           <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
@@ -201,7 +254,6 @@ export default function AdminDashboard() {
         )}
       </AnimatePresence>
 
-      {/* MODAL DELETE SURAT */}
       <AnimatePresence>
         {deleteModal.show && (
           <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
@@ -239,7 +291,6 @@ export default function AdminDashboard() {
         )}
       </AnimatePresence>
 
-      {/* MODAL DELETE PEGAWAI */}
       <AnimatePresence>
         {deleteUserModal.show && (
           <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
@@ -275,7 +326,7 @@ export default function AdminDashboard() {
         )}
       </AnimatePresence>
 
-      {/* TOAST NOTIFICATION */}
+      {/* --- TOAST NOTIFICATION --- */}
       <div className="fixed top-10 right-10 z-[200]">
         <AnimatePresence>
           {message.text && (
@@ -296,7 +347,7 @@ export default function AdminDashboard() {
         </AnimatePresence>
       </div>
 
-      {/* SIDEBAR */}
+      {/* --- SIDEBAR --- */}
       <aside className="w-72 bg-[#0B192C] text-white flex flex-col shadow-2xl z-10">
         <div className="p-8 border-b border-white/5 text-center">
           <div className="bg-[#FFD700] w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-4 text-[#0B192C] text-2xl shadow-lg shadow-amber-500/20">
@@ -325,6 +376,7 @@ export default function AdminDashboard() {
             <span className="font-bold text-sm">Database Pegawai</span>
           </button>
         </nav>
+
         <div className="p-6">
           <button
             onClick={() => {
@@ -338,7 +390,7 @@ export default function AdminDashboard() {
         </div>
       </aside>
 
-      {/* MAIN CONTENT */}
+      {/* --- MAIN CONTENT --- */}
       <main className="flex-1 flex flex-col overflow-hidden relative">
         <header className="bg-white h-20 border-b border-slate-200 flex items-center justify-between px-10">
           <h2 className="text-xl font-black text-[#0B192C] uppercase tracking-widest">
@@ -358,7 +410,6 @@ export default function AdminDashboard() {
 
         <div className="p-10 overflow-y-auto bg-[#F8F9FA] flex-1">
           <AnimatePresence mode="wait">
-            {/* TAMPILAN MANAJEMEN SURAT */}
             {activeMenu === "surat" ? (
               <motion.div
                 key="surat"
@@ -372,9 +423,7 @@ export default function AdminDashboard() {
                     <thead>
                       <tr className="bg-[#0B192C] text-amber-400 uppercase text-[10px] font-black tracking-[0.2em]">
                         <th className="px-8 py-6">No</th>
-                        <th className="px-6 py-3 text-left text-sm font-medium text-gray-700">
-                          Nomor Tiket
-                        </th>
+                        <th className="px-8 py-6">Nomor Tiket</th>
                         <th className="px-8 py-6">Informasi Pegawai</th>
                         <th className="px-8 py-6">Pangkat/Gol</th>
                         <th className="px-8 py-6">Jabatan / Satker</th>
@@ -386,7 +435,7 @@ export default function AdminDashboard() {
                       {loading ? (
                         <tr>
                           <td
-                            colSpan="6"
+                            colSpan="7"
                             className="py-20 text-center font-bold text-slate-300 italic uppercase text-xs"
                           >
                             Sinkronisasi Server...
@@ -409,14 +458,25 @@ export default function AdminDashboard() {
                               <td className="px-8 py-6 text-sm font-mono text-gray-700">
                                 {surat.nomor_tiket}
                               </td>
+
+                              {/* --- KOLOM INFORMASI PEGAWAI DENGAN KEPERLUAN --- */}
                               <td className="px-8 py-6">
                                 <div className="font-black text-[#0B192C] text-sm uppercase">
                                   {surat.nama}
                                 </div>
-                                <div className="text-[10px] font-bold text-blue-500">
+                                <div className="text-[10px] font-bold text-blue-500 mb-2">
                                   NIP. {surat.nip}
                                 </div>
+                                <div className="flex items-start gap-1.5">
+                                  <span className="text-[9px] font-black text-slate-400 uppercase mt-0.5">
+                                    Ket:
+                                  </span>
+                                  <p className="text-[10px] text-slate-600 italic leading-relaxed bg-slate-50 px-2 py-1 rounded-lg border border-slate-100 inline-block">
+                                    {surat.keperluan || "Tanpa keterangan"}
+                                  </p>
+                                </div>
                               </td>
+
                               <td className="px-8 py-6">
                                 <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-1 rounded">
                                   {surat.pangkat || "-"}
@@ -487,7 +547,8 @@ export default function AdminDashboard() {
                 </div>
               </motion.div>
             ) : (
-              /* TAMPILAN DATABASE PEGAWAI */
+              /* --- DATABASE PEGAWAI --- */
+
               <motion.div
                 key="user"
                 initial={{ opacity: 0, y: 20 }}
@@ -495,6 +556,124 @@ export default function AdminDashboard() {
                 exit={{ opacity: 0, y: -20 }}
                 className="bg-white rounded-[2.5rem] shadow-xl border border-slate-100 overflow-hidden"
               >
+                {activeMenu === "user" && (
+                  <div className="mb-6 flex justify-between items-center">
+                    <h3 className="text-xl font-black text-[#0B192C] uppercase tracking-wider">
+                      Database Pegawai
+                    </h3>
+                    <button
+                      onClick={() => setShowAddUserModal(true)}
+                      className="bg-[#0B192C] text-amber-400 px-6 py-3 rounded-2xl font-bold text-xs uppercase shadow-lg flex items-center gap-2 active:scale-95 transition-all"
+                    >
+                      <span>➕</span> Tambah Pegawai Hukdis
+                    </button>
+                  </div>
+                )}
+                {/* MODAL TAMBAH PEGAWAI */}
+                {showAddUserModal && (
+                  <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      onClick={() => setShowAddUserModal(false)}
+                      className="absolute inset-0 bg-[#050C17]/90 backdrop-blur-sm"
+                    />
+                    <motion.div
+                      initial={{ scale: 0.9, y: 20 }}
+                      animate={{ scale: 1, y: 0 }}
+                      className="relative bg-white rounded-[2.5rem] p-10 shadow-2xl max-w-lg w-full border border-amber-400/20"
+                    >
+                      <h3 className="text-xl font-black text-[#0B192C] mb-6 uppercase text-center">
+                        Tambah Pegawai Hukdis
+                      </h3>
+                      <form
+                        onSubmit={handleAddUser}
+                        className="grid grid-cols-2 gap-4"
+                      >
+                        <div className="col-span-2">
+                          <label className="text-[10px] font-black text-slate-400 uppercase ml-2">
+                            Nama Lengkap
+                          </label>
+                          <input
+                            required
+                            type="text"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3 font-bold outline-none focus:border-amber-400"
+                            onChange={(e) =>
+                              setNewUserData({
+                                ...newUserData,
+                                nama: e.target.value,
+                              })
+                            }
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-black text-slate-400 uppercase ml-2">
+                            NIP (18 Digit)
+                          </label>
+                          <input
+                            required
+                            type="text"
+                            maxLength="18"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3 font-bold outline-none focus:border-amber-400"
+                            onChange={(e) =>
+                              setNewUserData({
+                                ...newUserData,
+                                nip: e.target.value,
+                              })
+                            }
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-black text-slate-400 uppercase ml-2">
+                            Pangkat/Gol
+                          </label>
+                          <input
+                            required
+                            type="text"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3 font-bold outline-none focus:border-amber-400"
+                            onChange={(e) =>
+                              setNewUserData({
+                                ...newUserData,
+                                pangkat: e.target.value,
+                              })
+                            }
+                          />
+                        </div>
+                        <div className="col-span-2">
+                          <label className="text-[10px] font-black text-slate-400 uppercase ml-2">
+                            Jabatan
+                          </label>
+                          <input
+                            required
+                            type="text"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3 font-bold outline-none focus:border-amber-400"
+                            onChange={(e) =>
+                              setNewUserData({
+                                ...newUserData,
+                                jabatan: e.target.value,
+                              })
+                            }
+                          />
+                        </div>
+                        <div className="flex gap-3 col-span-2 mt-4">
+                          <button
+                            type="button"
+                            onClick={() => setShowAddUserModal(false)}
+                            className="flex-1 py-4 font-bold text-slate-400 uppercase text-[10px]"
+                          >
+                            Batal
+                          </button>
+                          <button
+                            type="submit"
+                            className="flex-1 py-4 bg-[#0B192C] text-amber-400 rounded-2xl font-bold shadow-lg uppercase text-[10px]"
+                          >
+                            Simpan Data
+                          </button>
+                        </div>
+                      </form>
+                    </motion.div>
+                  </div>
+                )}
                 <div className="overflow-x-auto">
                   <table className="w-full text-left">
                     <thead>
@@ -502,7 +681,9 @@ export default function AdminDashboard() {
                         <th className="px-8 py-6">No</th>
                         <th className="px-8 py-6">Informasi Pegawai</th>
                         <th className="px-8 py-6">Pangkat/Gol</th>
-                        <th className="px-8 py-6">Jabatan / Unit Kerja</th>
+                        <th className="px-8 py-6 text-center">
+                          Status Hukdis
+                        </th>{" "}
                         <th className="px-8 py-6 text-center">Aksi</th>
                       </tr>
                     </thead>
@@ -513,16 +694,7 @@ export default function AdminDashboard() {
                             colSpan="5"
                             className="py-20 text-center font-bold text-slate-300 italic uppercase text-xs"
                           >
-                            Sinkronisasi Server...
-                          </td>
-                        </tr>
-                      ) : userList.length === 0 ? (
-                        <tr>
-                          <td
-                            colSpan="5"
-                            className="py-20 text-center font-bold text-slate-300 italic uppercase text-xs"
-                          >
-                            Belum ada data pegawai
+                            Sinkronisasi...
                           </td>
                         </tr>
                       ) : (
@@ -547,17 +719,43 @@ export default function AdminDashboard() {
                                 {user.pangkat || "-"}
                               </span>
                             </td>
-                            <td className="px-8 py-6">
-                              <div className="text-[10px] font-black uppercase text-slate-600">
-                                {user.jabatan}
-                              </div>
-                              <div className="text-[9px] text-slate-400 font-bold">
-                                {user.unit_kerja}
-                              </div>
+
+                            {/* --- KOLOM STATUS HUKDIS --- */}
+                            <td className="px-8 py-6 text-center">
+                              <span
+                                className={`px-3 py-1 rounded-full text-[9px] font-black uppercase border ${
+                                  user.is_hukuman_disiplin
+                                    ? "bg-rose-50 text-rose-600 border-rose-100"
+                                    : "bg-emerald-50 text-emerald-600 border-emerald-100"
+                                }`}
+                              >
+                                {user.is_hukuman_disiplin
+                                  ? "🚫 Sedang Hukdis"
+                                  : "✅ Tidak Hukdis"}
+                              </span>
                             </td>
+
                             <td className="px-8 py-6">
                               <div className="flex justify-center items-center gap-2">
-                                {/* Tombol Hapus Pegawai */}
+                                {/* TOMBOL TOGGLE HUKDIS */}
+                                <button
+                                  onClick={() =>
+                                    handleToggleHukdis(
+                                      user.id,
+                                      user.is_hukuman_disiplin,
+                                    )
+                                  }
+                                  className={`px-3 py-1.5 rounded-xl font-bold text-[9px] uppercase transition-all ${
+                                    user.is_hukuman_disiplin
+                                      ? "bg-emerald-500 text-white shadow-md"
+                                      : "bg-[#0B192C] text-amber-400 border border-amber-400/20"
+                                  }`}
+                                >
+                                  {user.is_hukuman_disiplin
+                                    ? "Pulihkan"
+                                    : "Set Hukdis"}
+                                </button>
+
                                 <button
                                   onClick={() =>
                                     setDeleteUserModal({
@@ -565,7 +763,7 @@ export default function AdminDashboard() {
                                       id: user.id,
                                     })
                                   }
-                                  className="w-10 h-10 flex items-center justify-center bg-rose-50 text-rose-500 hover:bg-rose-500 hover:text-white rounded-xl transition-all"
+                                  className="w-8 h-8 flex items-center justify-center bg-rose-50 text-rose-500 rounded-xl"
                                 >
                                   🗑️
                                 </button>

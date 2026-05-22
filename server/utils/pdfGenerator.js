@@ -89,8 +89,8 @@ export const generateLetterPDF = (letterData) => {
       doc.moveDown(0.5);
 
       const labelX = 70;
-      const colonX = 170;
-      const valueX = 180;
+      const colonX = 200;
+      const valueX = 210;
 
       const drawRow = (label, value, isBold = false) => {
         const currentY = doc.y;
